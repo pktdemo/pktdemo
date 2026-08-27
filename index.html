@@ -1685,6 +1685,194 @@ body{overflow-x:hidden;overflow-y:auto;background:#f6f7f3;color:#152128}
   100%{transform:translateY(0);opacity:1}
 }
 
+
+/* ===== REFERENCE-CLIP IMAGE CARD TRANSITION ===== */
+
+/* Keep the preview images clearly visible at lower right */
+.carousel{
+  right:26px;
+  bottom:34px;
+  width:min(650px,52vw);
+  overflow:visible;
+}
+.track{
+  display:flex;
+  align-items:flex-end;
+  justify-content:flex-start;
+  gap:10px;
+  transform:none !important;
+  padding:0;
+}
+.thumb{
+  flex:0 0 148px;
+  height:132px;
+  border-radius:4px;
+  opacity:1;
+  visibility:visible;
+  overflow:hidden;
+  background:#20343a;
+}
+.thumb.active{
+  flex-basis:148px;
+  height:132px;
+  transform:none;
+}
+.thumb.preview-next{
+  flex-basis:178px;
+  height:160px;
+  transform:translateY(-3px);
+  box-shadow:0 14px 34px rgba(0,0,0,.24);
+}
+.thumb.preview-next:before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:3;
+  border:2px solid rgba(255,255,255,.92);
+  pointer-events:none;
+}
+.thumb.hidden-preview{
+  display:none;
+}
+
+/* Flying clone: this is the actual transition image from the clip */
+.fly-card{
+  position:fixed;
+  z-index:999;
+  margin:0;
+  padding:0;
+  border:0;
+  overflow:hidden;
+  background:#1c3036;
+  pointer-events:none;
+  transform-origin:center center;
+  box-shadow:0 18px 45px rgba(0,0,0,.28);
+  will-change:left,top,width,height,border-radius,transform,opacity;
+}
+.fly-card img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+}
+.fly-card:after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(90deg,rgba(6,25,30,.18),rgba(6,25,30,.02));
+  opacity:0;
+  transition:opacity .7s ease;
+}
+.fly-card.expand:after{opacity:1}
+.fly-card .fly-label{
+  position:absolute;
+  left:10px;
+  right:10px;
+  bottom:9px;
+  z-index:3;
+  color:#fff;
+  opacity:1;
+  transition:opacity .28s ease,transform .28s ease;
+}
+.fly-card .fly-label small{
+  display:block;
+  font-size:8px;
+  text-transform:uppercase;
+  opacity:.76;
+}
+.fly-card .fly-label b{
+  display:block;
+  margin-top:2px;
+  font-size:12px;
+  text-transform:uppercase;
+}
+.fly-card.expand .fly-label{
+  opacity:0;
+  transform:translateY(12px);
+}
+
+/* During the flying-card animation, old text exits cleanly */
+.hero.card-transitioning .content{
+  pointer-events:none;
+}
+.hero.card-transitioning .search-wrap{
+  opacity:.86;
+}
+
+/* The rail itself nudges left as the selected image flies out */
+.track.rail-shift{
+  animation:railShift .72s cubic-bezier(.2,.78,.2,1);
+}
+@keyframes railShift{
+  0%{transform:translateX(0) !important}
+  45%{transform:translateX(-34px) !important}
+  100%{transform:translateX(0) !important}
+}
+
+/* Don't let the old "active" enlargement compete with the new reference-style rail */
+.thumb.active img{transform:scale(1.01)}
+.thumb.preview-next img{transform:scale(1.055)}
+
+/* Make card labels closer to the reference */
+.thumb-copy{
+  left:9px;
+  right:7px;
+  bottom:8px;
+}
+.thumb-copy small{font-size:7px}
+.thumb-copy b{font-size:11px}
+
+/* Mobile: keep 3 preview cards visible horizontally */
+@media(max-width:900px){
+  .carousel{
+    right:18px;
+    width:min(520px,58vw);
+  }
+  .thumb{flex-basis:118px;height:105px}
+  .thumb.preview-next{flex-basis:142px;height:126px}
+}
+@media(max-width:640px){
+  .carousel{
+    left:18px;
+    right:18px;
+    bottom:52px;
+    width:auto;
+    overflow:hidden;
+  }
+  .track{gap:7px}
+  .thumb{flex:0 0 100px;height:86px}
+  .thumb.preview-next{flex-basis:118px;height:102px}
+  .thumb-copy small{display:none}
+  .thumb-copy b{font-size:9px}
+}
+
+
+/* ===== sync image + text timing ===== */
+.content.anim .kicker{
+  animation:kickerIn .42s .02s both cubic-bezier(.18,.76,.24,1);
+}
+.content.anim .title{
+  animation:titleInClip .56s .04s both cubic-bezier(.16,.82,.2,1);
+}
+.content.anim .desc{
+  animation:bodyIn .48s .09s both cubic-bezier(.2,.72,.22,1);
+}
+.content.anim .service-line{
+  animation:bodyIn .48s .12s both cubic-bezier(.2,.72,.22,1);
+}
+.content.anim .hero-actions{
+  animation:bodyIn .48s .15s both cubic-bezier(.2,.72,.22,1);
+}
+.content.slide-out .kicker,
+.content.slide-out .desc,
+.content.slide-out .service-line,
+.content.slide-out .hero-actions{
+  animation:fadeLiftOut .18s ease both;
+}
+.content.slide-out .title{
+  animation:titleOutClip .18s cubic-bezier(.2,.7,.2,1) both;
+}
+
 </style>
 </head>
 <body>
@@ -1997,17 +2185,23 @@ function two(n){return String(n).padStart(2,"0")}
 
 function buildThumbs(){
   track.innerHTML=slides.map((s,i)=>`
-    <button class="thumb ${i===0?"active":""}" type="button" data-index="${i}" aria-label="Xem ${s.city.replace("\\n"," ")}">
+    <button class="thumb" type="button" data-index="${i}" aria-label="Xem ${s.city.replace("\n"," ")}">
       <img src="${s.thumb}" alt="">
       <span class="thumb-copy">
         <small>${two(i+1)} · Việt Nam</small>
-        <b>${s.city.replace("\\n"," ")}</b>
+        <b>${s.city.replace("\n"," ")}</b>
       </span>
     </button>
   `).join("");
+
   track.querySelectorAll(".thumb").forEach(btn=>{
-    btn.addEventListener("click",()=>goTo(Number(btn.dataset.index),true));
+    btn.addEventListener("click",()=>{
+      const target=Number(btn.dataset.index);
+      if(target!==index) goTo(target,true,btn);
+    });
   });
+
+  updateTrack();
 }
 
 function restartProgress(){
@@ -2050,10 +2244,104 @@ function setBackground(url){
 
 function updateTrack(){
   const thumbs=[...track.children];
-  thumbs.forEach((el,i)=>el.classList.toggle("active",i===index));
-  const maxShift=Math.max(0,index-2);
-  const shift=maxShift*163;
-  track.style.transform=`translateX(-${shift}px)`;
+
+  thumbs.forEach(el=>{
+    el.classList.remove("active","preview-next","hidden-preview");
+    el.style.order="";
+  });
+
+  const visibleCount=4;
+  const visible=[];
+
+  for(let step=1; step<=visibleCount; step++){
+    visible.push((index+step)%slides.length);
+  }
+
+  thumbs.forEach((el,i)=>{
+    const pos=visible.indexOf(i);
+    if(pos===-1){
+      el.classList.add("hidden-preview");
+    }else{
+      el.style.order=String(pos);
+      if(pos===0) el.classList.add("preview-next");
+    }
+  });
+}
+
+function getPreviewButton(target){
+  return track.querySelector(`.thumb[data-index="${target}"]`);
+}
+
+function flyPreviewToBackground(target, sourceButton, done){
+  const targetSlide=slides[target];
+  const btn=sourceButton || getPreviewButton(target);
+
+  if(!btn || btn.classList.contains("hidden-preview")){
+    done();
+    return;
+  }
+
+  const rect=btn.getBoundingClientRect();
+  const heroRect=document.getElementById("hero").getBoundingClientRect();
+
+  const flyer=document.createElement("div");
+  flyer.className="fly-card";
+  flyer.innerHTML=`
+    <img src="${targetSlide.image}" alt="">
+    <div class="fly-label">
+      <small>${two(target+1)} · Việt Nam</small>
+      <b>${targetSlide.city.replace("
+"," ")}</b>
+    </div>
+  `;
+
+  flyer.style.left=rect.left+"px";
+  flyer.style.top=rect.top+"px";
+  flyer.style.width=rect.width+"px";
+  flyer.style.height=rect.height+"px";
+  flyer.style.borderRadius="4px";
+
+  document.body.appendChild(flyer);
+  document.getElementById("hero").classList.add("card-transitioning");
+  track.classList.remove("rail-shift");
+  void track.offsetWidth;
+  track.classList.add("rail-shift");
+
+  requestAnimationFrame(()=>{
+    requestAnimationFrame(()=>{
+      flyer.classList.add("expand");
+      flyer.style.transition=[
+        "left .88s cubic-bezier(.18,.78,.2,1)",
+        "top .88s cubic-bezier(.18,.78,.2,1)",
+        "width .88s cubic-bezier(.18,.78,.2,1)",
+        "height .88s cubic-bezier(.18,.78,.2,1)",
+        "border-radius .88s cubic-bezier(.18,.78,.2,1)",
+        "box-shadow .88s ease",
+        "opacity .24s ease"
+      ].join(",");
+
+      flyer.style.left=heroRect.left+"px";
+      flyer.style.top=heroRect.top+"px";
+      flyer.style.width=heroRect.width+"px";
+      flyer.style.height=heroRect.height+"px";
+      flyer.style.borderRadius="0px";
+      flyer.style.boxShadow="none";
+    });
+  });
+
+  // Sync text/background almost immediately with image motion
+  setTimeout(()=>{
+    done();
+  }, 30);
+
+  setTimeout(()=>{
+    flyer.style.opacity="0";
+    setTimeout(()=>{
+      flyer.remove();
+      track.classList.remove("rail-shift");
+      document.getElementById("hero").classList.remove("card-transitioning");
+    },240);
+  },900);
 }
 
 function animateText(){
@@ -2062,7 +2350,7 @@ function animateText(){
   content.classList.add("anim");
 }
 
-function goTo(next,userAction=false){
+function goTo(next,userAction=false,sourceButton=null){
   const target=(next+slides.length)%slides.length;
   if((target===index && userAction) || transitioning) return;
 
@@ -2071,11 +2359,7 @@ function goTo(next,userAction=false){
   content.classList.remove("anim");
   content.classList.add("slide-out");
 
-  heroTransition.classList.remove("wipe");
-  void heroTransition.offsetWidth;
-  heroTransition.classList.add("wipe");
-
-  setTimeout(()=>{
+  flyPreviewToBackground(target,sourceButton,()=>{
     index=target;
     const s=slides[index];
 
@@ -2097,17 +2381,17 @@ function goTo(next,userAction=false){
     restartProgress();
 
     if(userAction && playing) restartTimer();
-  },280);
 
-  setTimeout(()=>{
-    transitioning=false;
-  },1180);
+    setTimeout(()=>{
+      transitioning=false;
+    },420);
+  });
 }
 
 function restartTimer(){
   clearInterval(timer);
   if(playing){
-    timer=setInterval(()=>goTo(index+1,false),intervalMs);
+    timer=setInterval(()=>goTo(index+1,false,getPreviewButton((index+1)%slides.length)),intervalMs);
   }
 }
 
@@ -2144,7 +2428,10 @@ document.getElementById("hero").addEventListener("touchstart",e=>{
 document.getElementById("hero").addEventListener("touchend",e=>{
   if(touchX===null)return;
   const dx=e.changedTouches[0].clientX-touchX;
-  if(Math.abs(dx)>55) goTo(index+(dx<0?1:-1),true);
+  if(Math.abs(dx)>55){
+    const target=(index+(dx<0?1:-1)+slides.length)%slides.length;
+    goTo(target,true,getPreviewButton(target));
+  }
   touchX=null;
 },{passive:true});
 
@@ -2180,5 +2467,12 @@ document.getElementById("routeBtn").addEventListener("click",()=>{
 });
 
 </script>
+
+<style>
+/* Reference clip uses the image card itself as the transition, so keep the old wipe invisible. */
+.hero-transition{display:none!important}
+</style>
+
 </body>
 </html>
+
